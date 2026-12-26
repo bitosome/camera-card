@@ -1,6 +1,6 @@
 {
   "name": "camera-card",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "description": "Focused Home Assistant camera card with UniFi Protect recordings and PTZ presets",
   "keywords": [
     "camera",

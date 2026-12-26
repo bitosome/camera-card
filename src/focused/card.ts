@@ -28,6 +28,12 @@ import { componentStyles, familyStyles, UI_ICONS } from '../shared/card-primitiv
 import { designTokens } from '../shared/design-tokens.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { createDefaultModel, normalizeFocusedConfig } from './config.js';
+import {
+  canTalkThrough,
+  hasTalkback,
+  TalkbackController,
+  type TalkState,
+} from './talkback.js';
 import type {
   FocusedCameraPair,
   CameraCardEditor,
@@ -41,6 +47,14 @@ import type {
 interface EntityRegistryEntry {
   config_entry_id?: string | null;
   platform?: string;
+}
+
+/** What ha-camera-stream reports about the stream it shows. */
+interface LiveStreamStatus {
+  connecting: boolean;
+  hasAudio: boolean;
+  unavailable?: boolean;
+  disconnected?: string;
 }
 
 interface SignedPath {
@@ -76,6 +90,7 @@ export interface RecordingRange {
 }
 
 const RECORDING_CLIP_SECONDS = 10;
+const TALK_CHECK_RETRY_MS = 60_000;
 
 export const recordingClipWindow = (
   requestedStart: number,
@@ -348,6 +363,19 @@ export class CameraCard extends LitElement {
     hasVideo: boolean;
   };
 
+  /** Whether the playing stream has sound; undefined until a player says so. */
+  @state()
+  private _liveAudio?: { entity: string; hasAudio: boolean };
+
+  @state()
+  private _listening = false;
+
+  @state()
+  private _talkState: TalkState = 'off';
+
+  @state()
+  private _talkCameras: Record<string, boolean> = {};
+
   @state()
   private _elementsReady = false;
 
@@ -415,6 +443,14 @@ export class CameraCard extends LitElement {
     this._mediaZoom.consumeClick(event);
   }
 
+  private _talkback = new TalkbackController((state, error) => {
+    this._talkState = state;
+    if (error || state === 'connecting') {
+      this._error = error;
+    }
+  });
+  private _talkCheckedAt = new Map<string, number>();
+
   private _loadingElements?: Promise<void>;
   private _elementsGeneration = 0;
   private _elementsKey = '';
@@ -469,6 +505,7 @@ export class CameraCard extends LitElement {
       this._cameraIndex = 0;
     }
     this._hd = this._hd && Boolean(model.cameras[this._cameraIndex]?.hd);
+    this._endLiveAudio();
     this._invalidateElements();
     this._resetZoom();
     void this._loadHomeAssistantElements();
@@ -492,6 +529,7 @@ export class CameraCard extends LitElement {
 
   public disconnectedCallback(): void {
     this._livePlayback = undefined;
+    this._endLiveAudio();
     this._fullscreenRequest++;
     this._invalidateElements();
     this._resetZoom();
@@ -512,6 +550,49 @@ export class CameraCard extends LitElement {
   protected updated(changed: PropertyValues): void {
     if (changed.has('hass') || changed.has('_cameraIndex') || changed.has('_hd')) {
       void this._loadHomeAssistantElements();
+      void this._checkTalkback();
+    }
+    // A replaced player must start muted, or the browser may refuse to autoplay it.
+    if (this._listening && !this._livePlayer()) {
+      this._listening = false;
+    }
+  }
+
+  private _livePlayer(): Element | null {
+    return this.renderRoot.querySelector('ha-web-rtc-player, ha-camera-stream');
+  }
+
+  private _endLiveAudio(): void {
+    this._listening = false;
+    this._talkback.stop();
+  }
+
+  private async _checkTalkback(): Promise<void> {
+    const model = this._getModel();
+    const camera = model?.cameras[this._cameraIndex]?.main;
+    const hass = this.hass;
+    if (!camera || !hass || !model.settings.talk.enabled || !hasTalkback(hass)) {
+      return;
+    }
+    // Asked again after a while only when unsupported: Protect may still be starting.
+    const checkedAt = this._talkCheckedAt.get(camera) ?? 0;
+    if (this._talkCameras[camera] || Date.now() - checkedAt < TALK_CHECK_RETRY_MS) {
+      return;
+    }
+    this._talkCheckedAt.set(camera, Date.now());
+    try {
+      const supported = await canTalkThrough(hass, camera);
+      this._talkCameras = { ...this._talkCameras, [camera]: supported };
+    } catch {
+      // The button stays hidden; the next check is after the retry time.
+    }
+  }
+
+  private _toggleTalk(pair: FocusedCameraPair): void {
+    if (this._talkState !== 'off') {
+      this._talkback.stop();
+    } else if (this.hass) {
+      void this._talkback.start(this.hass, pair.main);
     }
   }
 
@@ -573,6 +654,7 @@ export class CameraCard extends LitElement {
     }
     const nextIndex = (this._cameraIndex + offset + count) % count;
     this._resetZoom();
+    this._endLiveAudio();
     this._cameraIndex = nextIndex;
     this._hd = false;
     this._error = '';
@@ -585,6 +667,7 @@ export class CameraCard extends LitElement {
     const pair = this._getModel()?.cameras[this._cameraIndex];
     if (pair?.hd) {
       this._resetZoom();
+      this._listening = false;
       this._hd = !this._hd;
       this._error = '';
     }
@@ -611,6 +694,7 @@ export class CameraCard extends LitElement {
       this._closeRecording();
       return;
     }
+    this._endLiveAudio();
     this._recordingMode = true;
     this._recordingPaused = false;
     this._recordingMuted = true;
@@ -873,7 +957,7 @@ export class CameraCard extends LitElement {
     label: string,
     action: () => void,
     active = false,
-    preset?: { pending: boolean },
+    options: { pending?: boolean; disabled?: boolean; selectable?: boolean } = {},
   ): TemplateResult | typeof nothing {
     if (!button.enabled) {
       return nothing;
@@ -893,8 +977,9 @@ export class CameraCard extends LitElement {
         label,
         onClick: action,
         active,
-        pressed: preset ? active : undefined,
-        pending: preset?.pending,
+        pressed: options.selectable ? active : undefined,
+        pending: options.pending,
+        disabled: options.disabled,
       })}
     </div>`;
   }
@@ -926,7 +1011,10 @@ export class CameraCard extends LitElement {
         preset.name,
         () => void this._goToPreset(group, preset.name),
         this._activePresets[group.camera] === preset.name,
-        { pending: this._pendingPresets[group.camera] === preset.name },
+        {
+          pending: this._pendingPresets[group.camera] === preset.name,
+          selectable: true,
+        },
       ),
     );
   }
@@ -934,8 +1022,46 @@ export class CameraCard extends LitElement {
   private _renderControls(
     pair: FocusedCameraPair,
     model: ReturnType<typeof normalizeFocusedConfig>,
+    hasPlayer: boolean,
   ): Array<TemplateResult | typeof nothing> {
-    const controls = [
+    const silent =
+      this._liveAudio?.entity === this._activeEntity(pair) && !this._liveAudio.hasAudio;
+    const controls: Array<{
+      button: FocusedOverlayButton;
+      label: string;
+      action: () => void;
+      active: boolean;
+      pending?: boolean;
+      disabled?: boolean;
+    }> = [
+      ...(model.settings.listen.enabled && !this._recordingMode
+        ? [
+            {
+              button: model.settings.listen,
+              label: silent
+                ? 'This stream has no sound'
+                : this._listening
+                  ? 'Mute camera'
+                  : 'Listen to camera',
+              action: () => (this._listening = !this._listening),
+              active: this._listening && !silent,
+              disabled: silent || !hasPlayer,
+            },
+          ]
+        : []),
+      ...(model.settings.talk.enabled &&
+      this._talkCameras[pair.main] &&
+      !this._recordingMode
+        ? [
+            {
+              button: model.settings.talk,
+              label: this._talkState === 'off' ? 'Talk through camera' : 'Stop talking',
+              action: () => this._toggleTalk(pair),
+              active: this._talkState === 'on',
+              pending: this._talkState === 'connecting',
+            },
+          ]
+        : []),
       ...(pair.hd && model.settings.substream.enabled && !this._recordingMode
         ? [
             {
@@ -989,6 +1115,7 @@ export class CameraCard extends LitElement {
         control.label,
         control.action,
         control.active,
+        { pending: control.pending, disabled: control.disabled },
       ),
     );
   }
@@ -1222,6 +1349,13 @@ export class CameraCard extends LitElement {
       stateObj &&
       stateObj.attributes.restored !== true &&
       (Number(stateObj.attributes.supported_features) & 2) !== 0;
+    const canPlayAutomatic =
+      !webRTC &&
+      stateObj &&
+      stateObj.state !== 'unavailable' &&
+      stateObj.attributes.restored !== true;
+    const hasPlayer =
+      this._elementsReady && Boolean(canAttemptWebRTC || canPlayAutomatic);
     const presetGroup = model.settings.preset_groups.find(
       (group) => group.camera === pair.main,
     );
@@ -1302,8 +1436,13 @@ export class CameraCard extends LitElement {
                             .hass=${this.hass}
                             .entityid=${entity}
                             .controls=${false}
-                            .muted=${true}
-                            @streams=${(event: CustomEvent<{ hasVideo: boolean }>) => {
+                            .muted=${!this._listening}
+                            @streams=${(
+                              event: CustomEvent<{
+                                hasVideo: boolean;
+                                hasAudio?: boolean;
+                              }>,
+                            ) => {
                               if (
                                 event.currentTarget !==
                                 this.shadowRoot?.querySelector('ha-web-rtc-player')
@@ -1315,6 +1454,9 @@ export class CameraCard extends LitElement {
                                 entity,
                                 hasVideo: event.detail.hasVideo === true,
                               };
+                              this._liveAudio = event.detail.hasVideo
+                                ? { entity, hasAudio: event.detail.hasAudio !== false }
+                                : undefined;
                             }}
                             autoplay
                             playsinline
@@ -1339,7 +1481,19 @@ export class CameraCard extends LitElement {
                             .hass=${this.hass}
                             .stateObj=${stateObj}
                             .controls=${false}
-                            .muted=${true}
+                            .muted=${!this._listening}
+                            @camera-stream-status-changed=${(
+                              event: CustomEvent<LiveStreamStatus>,
+                            ) => {
+                              const status = event.detail;
+                              const playing =
+                                !status.connecting &&
+                                !status.unavailable &&
+                                !status.disconnected;
+                              this._liveAudio = playing
+                                ? { entity, hasAudio: status.hasAudio }
+                                : undefined;
+                            }}
                           ></ha-camera-stream>`}
             ${this._recordingMode && this._recordingLoading
               ? mediaMessage('Loading recording…', { className: 'recording-loading' })
@@ -1352,7 +1506,7 @@ export class CameraCard extends LitElement {
               })
             : nothing}
         </div>
-        ${mediaControls(this._renderControls(pair, model), {
+        ${mediaControls(this._renderControls(pair, model, hasPlayer), {
           className: 'view-controls',
         })}
         ${this._fullscreen

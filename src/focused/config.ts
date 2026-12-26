@@ -17,6 +17,16 @@ const DEFAULT_SETTINGS: FocusedSettings = {
     y: 8,
     spacing: 8,
   },
+  listen: {
+    enabled: true,
+    icon: 'mdi:volume-off',
+    active_icon: 'mdi:volume-high',
+  },
+  talk: {
+    enabled: true,
+    icon: 'mdi:microphone-off',
+    active_icon: 'mdi:microphone',
+  },
   substream: {
     enabled: true,
     icon: 'mdi:high-definition',
@@ -146,6 +156,8 @@ export const normalizeFocusedConfig = (config: RawFocusedConfig): FocusedModel =
         y: asPosition(asRecord(focused?.controls)?.y, 8),
         spacing: asPosition(asRecord(focused?.controls)?.spacing, 8),
       },
+      listen: normalizeButton(focused?.listen, DEFAULT_SETTINGS.listen),
+      talk: normalizeButton(focused?.talk, DEFAULT_SETTINGS.talk),
       substream: normalizeButton(focused?.substream, DEFAULT_SETTINGS.substream),
       recording: normalizeButton(focused?.recording, DEFAULT_SETTINGS.recording),
       fullscreen: normalizeButton(focused?.fullscreen, DEFAULT_SETTINGS.fullscreen),

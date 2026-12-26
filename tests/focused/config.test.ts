@@ -119,6 +119,28 @@ describe('focused configuration', () => {
     expect(model.settings.controls).toEqual({ x: '', y: '89', spacing: '1' });
   });
 
+  it('adds listen and talk buttons to existing configurations and keeps changes', () => {
+    const existing = normalizeFocusedConfig({
+      focused: { substream: { enabled: false } },
+    });
+    expect(existing.settings.listen).toEqual({
+      enabled: true,
+      icon: 'mdi:volume-off',
+      active_icon: 'mdi:volume-high',
+    });
+    expect(existing.settings.talk).toEqual({
+      enabled: true,
+      icon: 'mdi:microphone-off',
+      active_icon: 'mdi:microphone',
+    });
+    const changed = normalizeFocusedConfig({
+      focused: { listen: { icon: 'mdi:ear-hearing' }, talk: { enabled: false } },
+    });
+    const saved = normalizeFocusedConfig(serializeFocusedConfig(changed)).settings;
+    expect(saved.listen.icon).toBe('mdi:ear-hearing');
+    expect(saved.talk.enabled).toBe(false);
+  });
+
   it('enables recording playback with customizable icons by default', () => {
     const model = createDefaultModel('camera.main');
 

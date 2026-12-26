@@ -12,6 +12,8 @@ Illustration of the live view and controls; no private camera footage.
 - SD by default, with explicit switching to the configured HD stream.
 - Per-camera UniFi Protect recording playback with a mobile-friendly custom player,
   full-day seeking, and continuous short-clip playback.
+- Live sound on request; the camera always starts muted.
+- Talking through a UniFi Protect camera's speaker, with a small companion integration.
 - Reorderable camera navigation.
 - Fullscreen with a dedicated active/exit icon and a mobile fallback.
 - Customizable icons, button size, and percentage-based positions.
@@ -23,6 +25,8 @@ Illustration of the live view and controls; no private camera footage.
 
 - Home Assistant 2026.8 or newer.
 - UniFi Protect integration for PTZ preset controls.
+- For talking: Home Assistant 2026.12 or newer opened over HTTPS, and the
+  [UniFi Protect Talkback](https://github.com/bitosome/ha-protect-talkback) integration.
 
 ## Installation
 
@@ -79,7 +83,7 @@ browsers can still be affected by the underlying backend problem.
 
 ### Overlay controls
 
-The HD, recording, and fullscreen controls each provide:
+The listen, talk, HD, recording, and fullscreen controls each provide:
 
 - Show/hide toggle.
 - Normal icon.
@@ -99,6 +103,33 @@ the camera surface on cards wider than 600px. Narrower cards and fullscreen alwa
 the compact top-right row of the shared `@bitosome/ha-card-ui` media overlay: buttons
 8px from the edges and 8px apart, with presets in a bottom row. The fullscreen active icon exits fullscreen
 when clicked, including when the browser requires the mobile fallback.
+
+### Listening
+
+The listen button turns the sound of the live stream on and off. Nothing restarts, so
+the picture does not blink. Every stream starts muted: changing camera or quality, opening
+recordings, or leaving the dashboard mutes it again, because browsers may refuse to start
+a stream that already has sound. The button is disabled when the playing stream has no
+sound.
+
+### Talking
+
+The talk button sends this device's microphone to the camera's speaker until it is
+pressed again. It appears only when all of this is true:
+
+- The [UniFi Protect Talkback](https://github.com/bitosome/ha-protect-talkback)
+  integration is installed. Home Assistant itself cannot send live audio to these cameras.
+- The SD/default entity belongs to a UniFi Protect camera with a speaker.
+- You are allowed to control that camera entity.
+
+Browsers and the Home Assistant apps give access to the microphone only over **HTTPS**.
+On a plain `http://` address the button explains this instead of starting. The first use
+asks for microphone permission.
+
+The microphone is released as soon as talking stops. That also happens when you change
+camera, open recordings, leave the dashboard, hide the page or lock the phone, and when
+Home Assistant disconnects. It never turns back on by itself. Changing quality or sound
+does not interrupt talking. One person can talk through a camera at a time.
 
 ### Recordings
 
@@ -177,6 +208,14 @@ focused:
     x: 90
     y: 8
     spacing: 8
+  listen:
+    enabled: true
+    icon: mdi:volume-off
+    active_icon: mdi:volume-high
+  talk:
+    enabled: true
+    icon: mdi:microphone-off
+    active_icon: mdi:microphone
   substream:
     enabled: true
     icon: mdi:high-definition

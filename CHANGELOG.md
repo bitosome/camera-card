@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.0 — 2026-12-26
+
+- New listen button: turns the live camera's sound on and off without restarting the
+  stream. Live view still starts muted, and a stream without sound disables the button.
+- New talk button: speaks through the camera. It appears on UniFi Protect cameras with a
+  speaker when the new UniFi Protect Talkback integration is installed, and needs Home
+  Assistant opened over HTTPS. The microphone is released whenever talking stops, the
+  camera changes, recordings open, the page is hidden or Home Assistant disconnects.
+- Both buttons can be hidden or given other icons in the visual editor. Existing cards
+  get them without a configuration change.
+
 ## 1.8.1 — 2026-11-07
 
 - Fullscreen no longer shows a thin line down the left edge (and along the top) on

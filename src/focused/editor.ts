@@ -7,6 +7,7 @@ import {
 } from './config.js';
 import { UI_ICONS } from '../shared/card-primitives.js';
 import type {
+  FocusedButtonKey,
   FocusedCameraPair,
   FocusedControlGroup,
   FocusedModel,
@@ -238,10 +239,7 @@ export class CameraCardEditor extends LitElement {
     });
   }
 
-  private _updateButton(
-    button: 'substream' | 'recording' | 'fullscreen',
-    value: FocusedOverlayButton,
-  ): void {
+  private _updateButton(button: FocusedButtonKey, value: FocusedOverlayButton): void {
     this._mutate((model) => {
       model.settings[button] = value;
     });
@@ -448,7 +446,7 @@ export class CameraCardEditor extends LitElement {
   }
 
   private _renderButtonEditor(
-    key: 'substream' | 'recording' | 'fullscreen',
+    key: FocusedButtonKey,
     title: string,
     helper: string,
     activeIconLabel: string,
@@ -463,7 +461,7 @@ export class CameraCardEditor extends LitElement {
         (value) => this._updateButton(key, value as unknown as FocusedOverlayButton),
         {
           icon: 'Icon shown while the mode is off.',
-          active_icon: 'Icon shown while HD or fullscreen mode is active.',
+          active_icon: 'Icon shown while the mode is active.',
         },
       )}
     </div>`;
@@ -673,10 +671,10 @@ export class CameraCardEditor extends LitElement {
         <div class="subsection">
           <h4>Control row</h4>
           <p class="helper">
-            Controls the center, vertical position, and spacing of the HD/SD, recording,
-            and fullscreen icons as one row on cards wider than 600px. The complete row
-            stays inside the camera edge. Narrower cards and fullscreen use the compact
-            top-right row.
+            Controls the center, vertical position, and spacing of the listen, talk,
+            HD/SD, recording, and fullscreen icons as one row on cards wider than 600px.
+            The complete row stays inside the camera edge. Narrower cards and fullscreen
+            use the compact top-right row.
           </p>
           ${this._form(
             this._model.settings.controls as unknown as FormData,
@@ -690,6 +688,18 @@ export class CameraCardEditor extends LitElement {
             },
           )}
         </div>
+        ${this._renderButtonEditor(
+          'listen',
+          'Listen button',
+          'Turns the sound of the live camera on and off. Live view always starts muted.',
+          'Sound on icon',
+        )}
+        ${this._renderButtonEditor(
+          'talk',
+          'Talk button',
+          'Sends your microphone to the camera speaker. Appears only on UniFi Protect cameras with a speaker, needs the UniFi Protect Talkback integration, and works only when Home Assistant is opened over HTTPS.',
+          'Talking icon',
+        )}
         ${this._renderButtonEditor(
           'substream',
           'HD stream button',

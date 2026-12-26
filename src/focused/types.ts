@@ -4,12 +4,26 @@ export interface HomeAssistantState {
   attributes: Record<string, unknown>;
 }
 
+/** The parts of home-assistant-js-websocket's Connection that talking needs. */
+export interface HomeAssistantConnection {
+  socket?: WebSocket;
+  subscribeMessage<T>(
+    callback: (message: T) => void,
+    message: Record<string, unknown>,
+    options?: { resubscribe?: boolean },
+  ): Promise<() => Promise<void>>;
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+}
+
 export interface HomeAssistant {
   states: Record<string, HomeAssistantState>;
   config?: {
     time_zone?: string;
+    components?: string[];
     [key: string]: unknown;
   };
+  connection?: HomeAssistantConnection;
   locale?: {
     language?: string;
     time_format?: 'language' | 'system' | '12' | '24';
@@ -40,6 +54,13 @@ export interface FocusedOverlayButton {
   active_icon: string;
 }
 
+export type FocusedButtonKey =
+  | 'listen'
+  | 'talk'
+  | 'substream'
+  | 'recording'
+  | 'fullscreen';
+
 export interface FocusedControlGroup {
   x: FocusedPosition;
   y: FocusedPosition;
@@ -60,13 +81,10 @@ export interface FocusedPresetGroup {
   presets: FocusedPreset[];
 }
 
-export interface FocusedSettings {
+export interface FocusedSettings extends Record<FocusedButtonKey, FocusedOverlayButton> {
   live_transport: 'auto' | 'webrtc';
   button_size: number;
   controls: FocusedControlGroup;
-  substream: FocusedOverlayButton;
-  recording: FocusedOverlayButton;
-  fullscreen: FocusedOverlayButton;
   preset_groups: FocusedPresetGroup[];
 }
 
@@ -88,13 +106,11 @@ export interface RawFocusedCamera {
   };
 }
 
-export interface RawFocusedSettings {
+export interface RawFocusedSettings
+  extends Partial<Record<FocusedButtonKey, Partial<FocusedOverlayButton>>> {
   live_transport?: 'auto' | 'webrtc';
   button_size?: number;
   controls?: Partial<FocusedControlGroup>;
-  substream?: Partial<FocusedOverlayButton>;
-  recording?: Partial<FocusedOverlayButton>;
-  fullscreen?: Partial<FocusedOverlayButton>;
   preset_groups?: FocusedPresetGroup[];
 }
 
