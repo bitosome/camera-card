@@ -12,12 +12,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bitosome/ha-card-ui@https://github.com/bitosome/ha-card-ui/releases/download/v1.6.0/bitosome-ha-card-ui-1.6.0.tgz":
-  version: 1.6.0
-  resolution: "@bitosome/ha-card-ui@https://github.com/bitosome/ha-card-ui/releases/download/v1.6.0/bitosome-ha-card-ui-1.6.0.tgz"
+"@bitosome/ha-card-ui@https://github.com/bitosome/ha-card-ui/releases/download/v1.14.0/bitosome-ha-card-ui-1.14.0.tgz":
+  version: 1.14.0
+  resolution: "@bitosome/ha-card-ui@https://github.com/bitosome/ha-card-ui/releases/download/v1.14.0/bitosome-ha-card-ui-1.14.0.tgz"
   peerDependencies:
     lit: ^2.0.0 || ^3.0.0
-  checksum: 10c0/c81e4e5a11dd48ebf0198c5e8786fd357fa335c4d2872a7415893ff5774d44448a0b865d97b3663aa484ec3d2a12a2dcf05b873746c7b4a0f86afe3618b8a407
+  checksum: 10c0/57cb0f8fa056f5a8aaa7c53311516b9c0e8649fb8182761434bda21a79cce1c202931cbd04f4af923f3860982bd3ce02805a5950e19a21952aaaeea0b8809837
   languageName: node
   linkType: hard
 
@@ -1106,7 +1106,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "camera-card@workspace:."
   dependencies:
-    "@bitosome/ha-card-ui": "https://github.com/bitosome/ha-card-ui/releases/download/v1.6.0/bitosome-ha-card-ui-1.6.0.tgz"
+    "@bitosome/ha-card-ui": "https://github.com/bitosome/ha-card-ui/releases/download/v1.14.0/bitosome-ha-card-ui-1.14.0.tgz"
     "@rollup/plugin-node-resolve": "npm:^15.2.3"
     "@rollup/plugin-terser": "npm:^0.4.4"
     "@rollup/plugin-typescript": "npm:^11.1.6"

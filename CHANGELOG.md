@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 — 2026-12-30
 
 - Space Hub look: the recording player has 16px corners with matching buttons inside, and the Play button uses the theme's text colour for the accent. The buttons over the video stay round.
-- Needs `@bitosome/ha-card-ui` 1.14.0.
+- Uses `@bitosome/ha-card-ui` 1.14.0.
 
 ## 1.9.0 — 2026-12-26
 
