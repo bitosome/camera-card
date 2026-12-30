@@ -1789,6 +1789,11 @@ export class CameraCard extends LitElement {
       }
 
       .recording-player {
+        /* Follows the panel's corner, 6px further in. */
+        --recording-control-radius: max(
+          4px,
+          calc(var(--tile-border-radius, 16px) - 6px)
+        );
         position: relative;
         min-width: 0;
         max-height: calc(100dvh - 80px);
@@ -1799,7 +1804,7 @@ export class CameraCard extends LitElement {
         display: grid;
         gap: 4px;
         padding: 6px 8px;
-        border-radius: 8px;
+        border-radius: var(--tile-border-radius, 16px);
         background: rgba(0, 0, 0, 0.66);
         backdrop-filter: blur(6px);
         box-sizing: border-box;
@@ -1932,7 +1937,7 @@ export class CameraCard extends LitElement {
         min-height: 44px;
         padding: 0 4px;
         border: 0;
-        border-radius: var(--tile-border-radius, 12px);
+        border-radius: var(--recording-control-radius);
         background: rgba(255, 255, 255, 0.14);
         color: white;
         color-scheme: dark;
@@ -1950,7 +1955,7 @@ export class CameraCard extends LitElement {
         align-items: center;
         justify-content: center;
         padding: 0 8px;
-        border-radius: 5px;
+        border-radius: var(--recording-control-radius);
         background: rgba(255, 255, 255, 0.14);
       }
 
@@ -1972,6 +1977,7 @@ export class CameraCard extends LitElement {
 
       .player-primary {
         background: var(--primary-color, #03a9f4);
+        color: var(--text-primary-color, white);
       }
 
       .player-action:disabled {

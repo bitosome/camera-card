@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Space Hub look: the recording player has 16px corners with matching buttons inside, and the Play button uses the theme's text colour for the accent. The buttons over the video stay round.
+- Needs `@bitosome/ha-card-ui` 1.14.0.
+
 ## 1.9.0 — 2026-12-26
 
 - New listen button: turns the live camera's sound on and off without restarting the
